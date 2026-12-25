@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MATHVERSE — Explore Mathematics Beyond Imagination</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--i:#4338ca;--b:#2563eb;--p:#7c3aed;--y:#facc15;--bg:#f8f7f2;--c:#fff;--t:#1e1b4b;--g:#15803d;--r:#dc5a62}
+*{box-sizing:border-box}body{margin:0;font-family:Nunito,system-ui,sans-serif;background:var(--bg);color:var(--t);line-height:1.55}
+a{color:var(--b)}h1{font-size:clamp(1.7rem,5vw,3rem);line-height:1.15;margin:.2em 0}h2,h3{margin:.2em 0 .5em}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;background:var(--i);color:#fff;gap:8px}header a{color:#fff;text-decoration:none;font-weight:900}
+.wrap{display:flex;min-height:90vh}nav{width:200px;padding:12px;flex:none}nav a{display:block;padding:9px 12px;border-radius:10px;text-decoration:none;color:var(--t);font-weight:700}nav a.on,nav a:hover{background:#e0e7ff}
+main{flex:1;padding:18px;max-width:1100px;margin:auto;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:14px 0}
+.card{background:var(--c);border-radius:18px;padding:16px;box-shadow:0 4px 16px #312e8114;margin-bottom:14px;overflow-x:auto}.grid .card{margin:0}
+a.card{text-decoration:none;color:var(--t);transition:.2s}a.card:hover{transform:translateY(-4px)}
+.hero{background:linear-gradient(120deg,var(--i),var(--p));color:#fff;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}.hero>div{flex:1 1 260px}
+button,.btn{font:inherit;font-weight:900;border:0;border-radius:12px;padding:9px 16px;background:var(--b);color:#fff;cursor:pointer;text-decoration:none;display:inline-block;margin:3px}
+button:active{transform:scale(.96)}.y{background:var(--y);color:var(--t)}.s{background:#e0e7ff;color:var(--t)}.red{background:var(--r)}button:disabled{opacity:.6}
+input,select,textarea{font:inherit;width:100%;padding:9px;border:2px solid #c7d2fe;border-radius:10px;margin:4px 0;background:#fff;color:var(--t)}
+.bar{height:12px;background:#e0e7ff;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--p);transition:width .6s}
+.ring{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;margin:auto}.ring b{background:#fff;width:80px;height:80px;border-radius:50%;display:grid;place-items:center}
+.num{font-size:2rem;font-weight:900}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:7px;border-bottom:1px solid #e0e7ff}
+#toast{position:fixed;right:14px;bottom:14px;max-width:320px;background:var(--t);color:#fff;padding:12px 16px;border-radius:14px;display:none;z-index:9}
+.mathi{width:130px;animation:hop 2s 3}.arm{transform-origin:92px 78px;animation:wave .7s 6 alternate}
+.say{background:#fff;color:var(--t);border-radius:16px;padding:10px 14px;font-weight:700}canvas{width:100%;height:auto;border:2px solid #e0e7ff;border-radius:12px}
+@keyframes hop{50%{transform:translateY(-10px)}}@keyframes wave{to{transform:rotate(-30deg)}}
+@media(max-width:700px){.wrap{display:block}nav{width:auto;display:flex;overflow-x:auto;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div id="app"></div><div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),today=()=>new Date().toLocaleDateString('sv');
+const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7);
+const KEY='mathverse1';let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+D=D||{users:[{id:1,name:'Admin',email:'admin@mathverse.id',pw:hash('admin123'),role:'admin'},{id:2,name:'Bu Guru',email:'guru@mathverse.id',pw:hash('guru123'),role:'teacher'}],me:0,materi:[],soal:[],kelas:[],tugas:[],log:[],hidden:[],info:''};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Penyimpanan browser penuh atau diblokir')}};
+const me=()=>D.users.find(u=>u.id===D.me);
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)}
+const log=m=>{D.log.unshift(today()+' · '+(me()?.name||'')+' '+m);D.log.length=Math.min(D.log.length,40)};
+
+// Karakter
+const CH=[['Mathi','#6366f1','ceria','Halo! Siap menjelajahi dunia matematika hari ini?'],['Sigma','#7c3aed','teliti','Halo! Kita periksa setiap langkah dengan cermat, ya.'],['Pi','#0d9488','santai','Hai! Pelan-pelan saja, yang penting paham.'],['Vektor','#ea580c','penuh semangat','Ayo! Tantangan baru sudah menunggu!']];
+function mathi(mood='hi',k=me()?.char||0){const c=CH[k],m={hi:'M48 76q12 10 24 0',happy:'M44 72q16 22 32 0z',sad:'M48 82q12-10 24 0'}[mood];
+return `<svg class="mathi" viewBox="0 0 120 130" role="img" aria-label="${c[0]}"><path d="M60 25V9" stroke="${c[1]}" stroke-width="5"/><circle cx="60" cy="9" r="7" fill="#facc15"/><rect x="18" y="24" width="84" height="78" rx="${[36,14,42,24][k]}" fill="${c[1]}"/><rect x="28" y="38" width="64" height="52" rx="22" fill="#fff"/><circle cx="46" cy="58" r="6" fill="#1e1b4b"/><circle cx="74" cy="58" r="6" fill="#1e1b4b"/><path d="${m}" stroke="#1e1b4b" stroke-width="4" fill="none"/><path class="arm" d="M100 78l14-24" stroke="${c[1]}" stroke-width="10" stroke-linecap="round"/><path d="M20 78L8 95M42 101v22M78 101v22" stroke="${c[1]}" stroke-width="10" stroke-linecap="round"/></svg>`}
+
+// Materi: [nama,ikon,tujuan,penjelasan,rumus,grafik,generator]
+const T=[
+['Aljabar','𝑥','Menyelesaikan bentuk linear','Aljabar memakai huruf untuk mewakili bilangan yang belum diketahui.','ax + b = c → x = (c − b) / a','a*x+b',n=>{let a=R(2,4*n),x=R(1,6*n),b=R(1,9*n);return[`Jika ${a}x + ${b} = ${a*x+b}, berapa x?`,x,`Kurangi ${b} di kedua ruas, lalu bagi ${a}.`]}],
+['Aritmetika','➗','Menguasai operasi hitung','Kerjakan perkalian dan pembagian sebelum penjumlahan dan pengurangan.','a + b × c = a + (b × c)','a*x+b',n=>{let a=R(5,20*n),b=R(2,6*n),c=R(2,9);return[`Sinta punya ${a} kelereng, lalu membeli ${b} kantong berisi ${c}. Berapa jumlahnya?`,a+b*c,`Hitung ${b} × ${c} = ${b*c}, lalu tambah ${a}.`]}],
+['Geometri','📐','Menghitung luas dan keliling','Geometri mempelajari bentuk, ukuran, dan ruang.','L = p × l; K = 2(p + l)','a*x*x',n=>{let p=R(4,10*n),l=R(2,5*n),k=n>1;return[`Persegi panjang ${p} cm × ${l} cm. Berapa ${k?'kelilingnya (cm)':'luasnya (cm²)'}?`,k?2*(p+l):p*l,k?`K = 2 × (${p} + ${l}).`:`L = ${p} × ${l}.`]}],
+['Trigonometri','📈','Memahami sin, cos, tan','Trigonometri menghubungkan sudut dan sisi segitiga siku-siku.','sin θ = depan/miring; cos θ = samping/miring','a*sin(b*x)',n=>{let k=R(1,4*n)*2;return[`sin 30° = 0,5. Jika sisi miring ${k} cm, berapa sisi depan sudut 30°?`,k/2,`Depan = miring × sin 30° = ${k} × 0,5.`]}],
+['Statistika','📊','Menghitung ukuran pemusatan','Statistika mengolah data agar mudah dibaca.','rata-rata = jumlah data / banyak data','a*x+b',n=>{let m=R(5,10*n),d=R(1,4);return[`Rata-rata dari ${m-d}, ${m}, ${m+d} adalah …`,m,`Jumlahnya ${3*m}, dibagi 3.`]}],
+['Peluang','🎲','Menghitung kemungkinan kejadian','Peluang bernilai dari 0 (mustahil) sampai 1 (pasti).','P(A) = n(A) / n(S)','a*x',n=>{let t=[10,20,50][n-1],m=R(1,t-1);return[`Dari ${t} bola, ${m} berwarna merah. Berapa persen peluang terambil merah?`,m*100/t,`${m}/${t} × 100%.`]}],
+['Persamaan & Pertidaksamaan','⚖️','Menentukan himpunan penyelesaian','Tanda pertidaksamaan berbalik saat dikali atau dibagi bilangan negatif.','x + a > b → x > b − a','a*x+b',n=>{let a=R(2,9*n),b=a+R(2,9*n);return[`Bilangan bulat terkecil yang memenuhi x + ${a} > ${b} adalah …`,b-a+1,`x > ${b-a}, jadi bilangan bulat terkecilnya ${b-a+1}.`]}],
+['Fungsi','🔁','Menghitung nilai fungsi','Fungsi memasangkan setiap masukan dengan tepat satu keluaran.','f(x) = ax + b','a*x*x+b*x+c',n=>{let a=R(2,3*n),b=R(1,8),x=R(2,4*n);return[`f(x) = ${a}x + ${b}. Nilai f(${x})?`,a*x+b,`Ganti x dengan ${x}.`]}],
+['Kalkulus','∫','Menentukan turunan sederhana','Turunan menyatakan laju perubahan atau kemiringan kurva.','d/dx (axⁿ) = n·a·xⁿ⁻¹','a*x*x+c',n=>{let a=R(1,3*n),x=R(1,3*n);return[`f(x) = ${a}x². Berapa f'(${x})?`,2*a*x,`f'(x) = ${2*a}x.`]}],
+['Teori Bilangan','🔢','Memahami FPB dan sisa bagi','Teori bilangan mempelajari sifat bilangan bulat.','a = b × q + r, 0 ≤ r < b','x-b*((x/b)|0)',n=>{let b=R(3,6*n),a=R(20,50*n);return[`Berapa sisa ${a} dibagi ${b}?`,a%b,`${a} = ${b} × ${Math.floor(a/b)} + ${a%b}.`]}]];
+const LV=['Beginner','Intermediate','Advanced'],NM=['Math Beginner','Number Explorer','Algebra Apprentice','Geometry Master','Trigonometry Expert','Math Champion'];
+const lvl=u=>Math.min(6,1+Math.floor((u.xp||0)/150));
+const done=(u,i)=>u.done?.[i]||0;
+const prog=u=>Math.round(T.reduce((s,_,i)=>s+done(u,i),0)/30*100);
+const badges=u=>[['🌱 Langkah pertama',u.hist?.length],['⭐ 100 XP',u.xp>=100],['🔥 Streak 3 hari',u.streak>=3],['🎯 Nilai sempurna',u.hist?.some(h=>h.s===100)],['🧭 Penjelajah 3 topik',Object.keys(u.done||{}).length>=3],['🏆 Math Champion',lvl(u)===6]];
+const bar=p=>`<div class="bar"><i style="width:${Math.min(100,p)}%"></i></div>`;
+const card=(h,b)=>`<section class="card"><h3>${h}</h3>${b}</section>`;
+const stat=(a)=>`<div class="grid">${a.map(([k,v])=>`<div class="card">${k}<div class="num">${v}</div></div>`).join('')}</div>`;
+const table=(h,r)=>r.length?`<table><tr>${h.map(x=>'<th>'+x).join('')}</tr>${r.map(x=>'<tr>'+x.map(y=>'<td>'+y).join('')).join('')}</table>`:'<p>Belum ada data.</p>';
+const students=()=>D.users.filter(u=>u.role==='student');
+const board=()=>table(['Peringkat','Nama','Level','XP'],students().sort((a,b)=>b.xp-a.xp).map((u,i)=>[['🥇','🥈','🥉'][i]||i+1,esc(u.name),lvl(u),u.xp]));
+
+// Akun
+function auth(e,reg){e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),m=f.email.trim().toLowerCase();let u=D.users.find(x=>x.email===m);
+if(reg){if(u)return toast('Email sudah terdaftar');if(!f.name.trim())return toast('Nama wajib diisi');if(f.role==='teacher'&&f.code!=='GURU2026')return toast('Kode guru salah');
+u={id:Date.now(),name:f.name.trim(),email:m,pw:hash(f.pw),role:f.role,xp:0,streak:0,char:null,done:{},hist:[],notes:{}};D.users.push(u)}
+else if(!u||u.pw!==hash(f.pw))return toast('Email atau kata sandi salah');
+D.me=u.id;log(reg?'mendaftar':'masuk');save();go(u.role==='student'&&u.char==null?'karakter':'dashboard')}
+function logout(){D.me=0;save();go('')}
+function pick(k){me().char=k;save();toast(CH[k][3]);go('dashboard')}
+const go=h=>{location.hash===('#'+h)?render():location.hash=h};
+
+// Halaman
+const form=reg=>`<div class="card" style="max-width:420px;margin:auto"><h2>${reg?'Daftar':'Masuk'}</h2><form onsubmit="auth(event,${reg})">${reg?'<input name="name" placeholder="Nama" required>':''}<input name="email" type="email" placeholder="Email" required><input name="pw" type="password" minlength="6" placeholder="Kata sandi (min. 6)" required>${reg?'<select name="role" aria-label="Peran"><option value="student">Siswa</option><option value="teacher">Guru</option></select><input name="code" placeholder="Kode guru (khusus guru)">':''}<button>${reg?'Buat akun':'Masuk'}</button></form><a href="#${reg?'login':'register'}">${reg?'Sudah punya akun? Masuk':'Belum punya akun? Daftar'}</a></div>`;
+const P={
+'':()=>`<section class="card hero"><div><h1>Belajar Matematika, Jelajahi Dunia Tanpa Batas!</h1><p>10 topik, 3 tingkat, kuis, tantangan berwaktu, XP, dan teman belajar bernama Mathi.</p><a class="btn y" href="#${me()?'dashboard':'register'}">Mulai petualangan</a><a class="btn s" href="#login">Masuk</a></div>${mathi('happy',0)}</section><div class="grid">${T.map(t=>`<div class="card"><h3>${t[1]} ${t[0]}</h3>${t[2]}</div>`).join('')}</div>`,
+login:()=>form(false),register:()=>form(true),
+karakter:()=>`<h2>Pilih teman belajarmu</h2><div class="grid">${CH.map((c,i)=>`<div class="card">${mathi('hi',i)}<h3>${c[0]}</h3>Kepribadian: ${c[2]}<br><button onclick="pick(${i})">Pilih ${c[0]}</button></div>`).join('')}</div>`,
+dashboard:u=>u.role==='teacher'?teacher():u.role==='admin'?admin():(()=>{const n=T.findIndex((_,i)=>done(u,i)<3),d=(u.day===today()&&u.todayXp)||0,p=prog(u);
+return `<section class="card hero"><div><h1>Halo, ${esc(u.name)}!</h1><p class="say">${CH[u.char||0][3]}</p><b>Level ${lvl(u)} — ${NM[lvl(u)-1]}</b>${bar(lvl(u)===6?100:u.xp%150/1.5)}${u.xp} XP</div>${mathi()}</section>
+<div class="grid"><div class="card"><div class="ring" style="background:conic-gradient(var(--p) ${p}%,#e0e7ff 0)"><b>${p}%</b></div>Progres belajar</div><div class="card">🔥 Streak<div class="num">${u.streak} hari</div></div><div class="card">🎯 Target harian: ${d}/50 XP${bar(d*2)}<p>${d>=50?'Target tercapai!':'Misi: selesaikan satu kuis hari ini.'}</p></div></div>
+${card('Sedang dipelajari & rekomendasi',n<0?'Semua topik selesai. Coba tantangan mingguan!':`<a class="btn" href="#materi/${n}">${T[n][0]} — ${LV[done(u,n)]}</a>`)}
+${card('Tugas dari guru',table(['Tugas','Tenggat'],D.tugas.map(t=>[esc(t.judul),esc(t.tenggat)])))}
+${u.feedback?card('Feedback guru',esc(u.feedback)):''}
+${card('Badge',badges(u).filter(b=>b[1]).map(b=>b[0]).join(' · ')||'Selesaikan kuis pertamamu untuk mendapat badge.')}
+${card('Aktivitas terakhir',table(['Tanggal','Kuis','Nilai'],u.hist.slice(0,8).map(h=>[h.d,esc(h.n),h.s])))}`})(),
+belajar:u=>`<h2>Kategori belajar</h2><div class="grid">${T.map((t,i)=>D.hidden.includes(i)?'':`<a class="card" href="#materi/${i}"><h3>${t[1]} ${t[0]}</h3>${t[2]}${bar(done(u,i)/3*100)}${done(u,i)}/3 tingkat</a>`).join('')}</div>`,
+materi:(u,i)=>{const t=T[i];if(!t||D.hidden.includes(+i))return P.belajar(u);const ex=t[6](1);
+return `<h1>${t[1]} ${t[0]}</h1>${card('Tujuan dan materi',`<p><b>Tujuan:</b> ${t[2]}.</p><p>${t[3]}</p><p class="say">Rumus: ${t[4]}</p>`)}
+${card('Contoh soal',`${ex[0]}<details><summary>Lihat pembahasan</summary><p>Langkah 1: ${ex[2]}</p><p>Langkah 2: jawabannya <b>${ex[1]}</b>.</p></details>`)}
+${D.materi.filter(m=>m.topik===t[0]).map(m=>card(esc(m.judul),esc(m.isi))).join('')}
+${card('Latihan dan kuis bertahap',LV.map((l,k)=>`<button ${k>done(u,i)?'disabled':''} onclick="start(${i},${k+1})">${k>done(u,i)?'🔒 ':''}${l}</button>`).join('')+'<p>Raih nilai minimal 60 untuk membuka tingkat berikutnya.</p>')}
+${card('Grafik interaktif',`<input id="fx" value="${t[5]}" aria-label="Rumus f(x)" oninput="plot()">${['a','b','c'].map((v,k)=>`${v} <input type="range" id="${v}" min="-5" max="5" step="0.5" value="${[1,2,0][k]}" oninput="plot()">`).join('')}<canvas id="cv" width="600" height="300"></canvas>`)}
+${card('Kalkulator',`<input placeholder="contoh: sqrt(16)+3^2" oninput="calc(this.value)"><output id="out"></output>`)}
+${card('Catatan saya',`<textarea id="nt" rows="3">${esc(u.notes?.[i])}</textarea><button onclick="me().notes[${i}]=$('#nt').value;save();toast('Catatan disimpan')">Simpan catatan</button>`)}`},
+tantangan:()=>`<h2>Tantangan</h2><div class="grid">${card('⚡ Harian','5 soal campuran, 90 detik, bonus 30 XP.<br><button onclick="start(\'d\',1)">Mulai harian</button>')}${card('🚀 Mingguan','10 soal campuran, 180 detik, bonus 100 XP.<br><button onclick="start(\'w\',2)">Mulai mingguan</button>')}</div><p>Bonus diberikan sekali per periode jika nilai minimal 60.</p>`,
+kuis:()=>Q?quiz():P.tantangan(),
+peringkat:()=>card('🏆 Leaderboard',board()),
+prestasi:u=>`<h2>Achievement</h2><div class="grid">${badges(u).map(b=>`<div class="card" style="opacity:${b[1]?1:.4}"><h3>${b[0]}</h3>${b[1]?'Diraih':'Terkunci'}</div>`).join('')}</div>${card('Tangga level',NM.map((n,i)=>`<p>${lvl(u)>i?'✅':'🔒'} Level ${i+1} — ${n} (${i*150} XP)</p>`).join(''))}`,
+profil:u=>card('Profil',`<p>${esc(u.email)} (${u.role})</p><input id="nm" value="${esc(u.name)}"><button onclick="rename()">Simpan nama</button>${u.role==='student'?'<a class="btn s" href="#karakter">Ganti avatar</a>':''}`),
+pengaturan:u=>card('Pengaturan',`<input id="pw" type="password" placeholder="Kata sandi baru"><button onclick="setPw()">Ubah kata sandi</button>${u.role==='admin'?`<h3>Pengumuman situs</h3><input id="info" value="${esc(D.info)}"><button onclick="D.info=$('#info').value;save();render()">Simpan pengumuman</button>`:''}`)};
+function rename(){const v=$('#nm').value.trim();if(!v)return toast('Nama wajib diisi');me().name=v;save();render();toast('Nama disimpan')}
+function setPw(){const v=$('#pw').value;if(v.length<6)return toast('Minimal 6 karakter');me().pw=hash(v);save();toast('Kata sandi diubah')}
+
+// CRUD
+const F={materi:['judul','topik','isi'],soal:['topik','tanya','jawaban','bahas'],kelas:['nama','anggota'],tugas:['judul','tenggat']};
+let edit={};
+const crud=k=>card('Kelola '+k,`<form onsubmit="put(event,'${k}')">${F[k].map(f=>{const v=D[k].find(x=>x.id===edit[k])?.[f]||'';return f==='topik'?`<select name="topik" aria-label="Topik">${T.map(t=>`<option ${t[0]===v?'selected':''}>${t[0]}</option>`).join('')}</select>`:`<input name="${f}" placeholder="${f}" value="${esc(v)}" ${f==='tenggat'?'type="date"':''} required>`}).join('')}<button>${edit[k]?'Simpan perubahan':'Tambah '+k}</button></form>`+table([...F[k],'aksi'],D[k].map(x=>[...F[k].map(f=>esc(x[f])),`<button class="s" onclick="edit.${k}=${x.id};render()">Ubah</button><button class="red" onclick="del('${k}',${x.id})">Hapus</button>`])));
+function put(e,k){e.preventDefault();const o=Object.fromEntries(new FormData(e.target));const x=D[k].find(x=>x.id===edit[k]);x?Object.assign(x,o):D[k].push({id:Date.now(),...o});delete edit[k];log('menyimpan '+k);save();render()}
+function del(k,id){D[k]=D[k].filter(x=>x.id!==id);save();render()}
+function teacher(){const s=students(),h=s.flatMap(u=>u.hist),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
+return `<h1>Dashboard guru</h1>${stat([['Siswa',s.length],['Kelas',D.kelas.length],['Rata-rata nilai',avg(h.map(x=>x.s))],['Penyelesaian',avg(s.map(prog))+'%']])}
+${card('Perkembangan siswa',s.map(u=>`${esc(u.name)} — ${prog(u)}%${bar(prog(u))}`).join('')||'Belum ada siswa.')}
+${card('Daftar siswa dan feedback',table(['Nama','XP','Feedback'],s.map(u=>[esc(u.name),u.xp,`<input value="${esc(u.feedback)}" aria-label="Feedback" onchange="fb(${u.id},this.value)">`])))}
+${card('Hasil kuis',table(['Siswa','Kuis','Nilai','Tanggal'],s.flatMap(u=>u.hist.slice(0,5).map(x=>[esc(u.name),esc(x.n),x.s,x.d]))))}
+${card('Aktivitas terbaru',D.log.slice(0,8).map(esc).join('<br>'))}${Object.keys(F).map(crud).join('')}`}
+function fb(id,v){D.users.find(u=>u.id===id).feedback=v;save();toast('Feedback disimpan')}
+function admin(){return `<h1>Dashboard admin</h1>${stat([['Pengguna',D.users.length],['Siswa',students().length],['Guru',D.users.filter(u=>u.role==='teacher').length],['Aktivitas',D.log.length]])}
+${card('Manajemen akun',table(['Nama','Email','Role','Aksi'],D.users.map(u=>[esc(u.name),esc(u.email),u.id===D.me?u.role:`<select aria-label="Role" onchange="setRole(${u.id},this.value)">${['student','teacher','admin'].map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select>`,u.id===D.me?'':`<button class="red" onclick="del('users',${u.id})">Hapus</button>`])))}
+${card('Kategori (klik untuk tampilkan atau sembunyikan)',T.map((t,i)=>`<button class="${D.hidden.includes(i)?'red':'s'}" onclick="hide(${i})">${t[0]}</button>`).join(''))}
+${card('Leaderboard',board()+'<button class="red" id="rs" onclick="reset(this)">Reset XP</button>')}
+${card('Aktivitas',D.log.map(esc).join('<br>'))}${['materi','soal','kelas'].map(crud).join('')}`}
+function setRole(id,r){const u=D.users.find(u=>u.id===id);Object.assign(u,{role:r,xp:u.xp||0,streak:u.streak||0,done:u.done||{},hist:u.hist||[],notes:u.notes||{}});save();render()}
+function hide(i){D.hidden=D.hidden.includes(i)?D.hidden.filter(x=>x!==i):[...D.hidden,i];save();render()}
+function reset(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Klik lagi untuk konfirmasi';return}students().forEach(u=>u.xp=0);save();render()}
+
+// Kuis
+let Q=null,timer;
+function make(i,n,k){const[q,a,e]=T[i][6](n),type=k%3;const x={q,a:String(a),e,h:'Ingat rumus: '+T[i][4]};
+if(type===0)x.o=[a,a+1,a+2,a>1?a-1:a+3].sort(()=>Math.random()-.5).map(String);
+if(type===1){const ok=Math.random()<.5,v=ok?a:a+R(1,3);x.q=`Analisis: ${q} Seseorang menjawab ${v}. Benar atau salah?`;x.o=['Benar','Salah'];x.a=ok?'Benar':'Salah';x.e+=' Hasilnya '+a+'.'}return x}
+function start(i,n){const ch=typeof i==='string',len=i==='w'?10:5;
+const list=Array.from({length:len},(_,k)=>make(ch?R(0,9):i,n,k));
+if(!ch)D.soal.filter(s=>s.topik===T[i][0]).forEach(s=>list.push({q:s.tanya,a:s.jawaban,e:s.bahas,h:'Baca soal dengan teliti.'}));
+Q={i,n,list,k:0,ok:0,name:ch?(i==='d'?'Tantangan harian':'Tantangan mingguan'):T[i][0]+' '+LV[n-1],left:ch?(i==='d'?90:180):0};
+clearInterval(timer);if(ch)timer=setInterval(()=>{Q.left--;const t=$('#tm');if(t)t.textContent=Q.left;if(Q.left<=0)finish()},1000);go('kuis')}
+function quiz(){if(Q.end!=null)return `<div class="card" style="text-align:center">${mathi(Q.end>=60?'happy':'sad')}<div class="num">Nilai ${Q.end}</div><p>${Q.msg}</p><button onclick="start(${typeof Q.i==='string'?`'${Q.i}'`:Q.i},${Q.n})">Ulangi kuis</button><a class="btn s" href="#dashboard">Ke dashboard</a></div>`;
+const x=Q.list[Q.k];return `<div class="card"><b>${Q.name} · Soal ${Q.k+1}/${Q.list.length}</b>${Q.left?` ⏱ <span id="tm">${Q.left}</span> detik`:''}${bar(Q.k/Q.list.length*100)}<h2>${esc(x.q)}</h2>${x.o?x.o.map((o,j)=>`<button class="s ans" onclick="answer(Q.list[Q.k].o[${j}])">${o}</button>`).join(''):`<input id="in" placeholder="Ketik jawabanmu"><button class="ans" onclick="answer($('#in').value)">Jawab</button>`}<button class="y" onclick="toast(Q.list[Q.k].h)">💡 Petunjuk</button><div id="res"></div></div>`}
+function answer(v){v=String(v).trim().replace(',','.');if(!v)return toast('Isi jawaban dulu');const x=Q.list[Q.k],u=me(),ok=v.toLowerCase()===String(x.a).trim().replace(',','.').toLowerCase();
+document.querySelectorAll('.ans').forEach(b=>b.disabled=true);
+if(ok){Q.ok++;gain(u,20)}save();
+$('#res').innerHTML=`${mathi(ok?'happy':'sad')}<p class="say">${ok?'Hebat! Jawabanmu benar. Kamu mendapatkan 20 XP!':'Jangan menyerah! Jawaban yang benar: '+esc(x.a)}<br>${esc(x.e)}</p><button onclick="next()">Lanjut</button>`}
+function gain(u,n){if(u.role!=='student')return;const before=lvl(u),t=today();if(u.day!==t){const y=new Date();y.setDate(y.getDate()-1);u.streak=u.day===y.toLocaleDateString('sv')?u.streak+1:1;u.day=t;u.todayXp=0}
+u.xp+=n;u.todayXp+=n;if(lvl(u)>before)toast('Selamat! Kamu berhasil naik ke level '+lvl(u)+'!')}
+function next(){++Q.k<Q.list.length?render():finish()}
+function finish(){clearInterval(timer);const u=me(),s=Math.round(Q.ok/Q.list.length*100);Q.end=s;Q.left=0;Q.msg=`${Q.ok} dari ${Q.list.length} benar. `+(s>=60?'Kerja bagus!':'Pelajari pembahasannya, lalu coba lagi.');
+if(u.role==='student'){u.hist.unshift({d:today(),n:Q.name,s});
+if(s>=60){if(typeof Q.i==='number')u.done[Q.i]=Math.max(done(u,Q.i),Q.n);else{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);const key=Q.i==='d'?today():d.toLocaleDateString('sv');if(u['b'+Q.i]!==key){u['b'+Q.i]=key;gain(u,Q.i==='d'?30:100);Q.msg+=' Bonus XP diterima!'}}}
+log('menyelesaikan '+Q.name+' ('+s+')')}save();render()}
+
+// Grafik & kalkulator (hanya token matematika yang diizinkan)
+function compile(s){if(s.replace(/sin|cos|tan|sqrt|log|abs|pi|[\dxabc+\-*/^().| ]/g,''))throw 0;return Function('x','a','b','c','const{sin,cos,tan,sqrt,abs}=Math,log=Math.log10,pi=Math.PI;return '+s.replace(/\^/g,'**'))}
+function calc(s){try{$('#out').textContent=s?'= '+ +compile(s)(0,0,0,0).toFixed(8):''}catch(e){$('#out').textContent='Rumus belum lengkap'}}
+function plot(){const c=$('#cv');if(!c)return;const g=c.getContext('2d');g.clearRect(0,0,600,300);g.lineWidth=1;g.strokeStyle='#c7d2fe';g.beginPath();for(let x=0;x<=600;x+=30){g.moveTo(x,0);g.lineTo(x,300)}for(let y=0;y<=300;y+=30){g.moveTo(0,y);g.lineTo(600,y)}g.stroke();g.strokeStyle='#1e1b4b';g.beginPath();g.moveTo(300,0);g.lineTo(300,300);g.moveTo(0,150);g.lineTo(600,150);g.stroke();
+try{const f=compile($('#fx').value),v=['a','b','c'].map(k=>+$('#'+k).value);g.strokeStyle='#7c3aed';g.lineWidth=4;g.beginPath();let pen=false;for(let p=0;p<=600;p+=2){const y=150-f((p-300)/30,...v)*30;if(isFinite(y)){pen?g.lineTo(p,y):g.moveTo(p,y);pen=true}else pen=false}g.stroke()}catch(e){}}
+
+function render(){const u=me();let[r,arg]=location.hash.slice(1).split('/');r=r||'';
+if(!P[r])r='';if(!u&&!['','login','register'].includes(r))r='login';
+if(u&&u.role!=='student'&&['belajar','materi','tantangan','kuis','prestasi','karakter'].includes(r))r='dashboard';
+if(r!=='kuis'){clearInterval(timer);Q=null}
+const menu=!u?[]:u.role==='student'?[['dashboard','Dashboard'],['belajar','Belajar'],['tantangan','Tantangan'],['peringkat','Peringkat'],['prestasi','Prestasi'],['profil','Profil'],['pengaturan','Pengaturan']]:[['dashboard','Dashboard'],['peringkat','Peringkat'],['profil','Profil'],['pengaturan','Pengaturan']];
+$('#app').innerHTML=`<header><a href="#">∑ MATHVERSE</a><span>${u?`${esc(u.name)} <button class="y" onclick="logout()">Keluar</button>`:'<a href="#login">Masuk</a>'}</span></header><div class="wrap">${u?`<nav>${menu.map(([h,n])=>`<a href="#${h}" class="${h===r?'on':''}">${n}</a>`).join('')}</nav>`:''}<main>${D.info?`<p class="card">📢 ${esc(D.info)}</p>`:''}${P[r](u,arg)}</main></div>`;plot()}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});render();
+</script></body></html>
